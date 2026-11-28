@@ -4,7 +4,6 @@ import SwiftUI
 struct LifeCountdownEntry: TimelineEntry {
     let date: Date
     let snapshot: LifeCountdownSnapshot
-    let quote: StoicQuote
 }
 
 struct LifeCountdownProvider: TimelineProvider {
@@ -13,8 +12,7 @@ struct LifeCountdownProvider: TimelineProvider {
         let now = Date()
         return LifeCountdownEntry(
             date: now,
-            snapshot: profile.snapshot(at: now),
-            quote: StoicQuotes.quoteOfTheDay(for: now)
+            snapshot: profile.snapshot(at: now)
         )
     }
 
@@ -24,8 +22,7 @@ struct LifeCountdownProvider: TimelineProvider {
         completion(
             LifeCountdownEntry(
                 date: now,
-                snapshot: profile.snapshot(at: now),
-                quote: StoicQuotes.quoteOfTheDay(for: now)
+                snapshot: profile.snapshot(at: now)
             )
         )
     }
@@ -35,37 +32,23 @@ struct LifeCountdownProvider: TimelineProvider {
         let now = Date()
         let calendar = Calendar.current
 
-        var entries: [LifeCountdownEntry] = []
+        // Align to minute boundaries for the next 60 minutes so YRS / DAY / HRS / MIN stay accurate
+        let startOfMinute = calendar.date(
+            from: calendar.dateComponents([.year, .month, .day, .hour, .minute], from: now)
+        ) ?? now
 
-        // Generate hourly entries for the next 24 hours so days left & progress stay accurate automatically
-        for hourOffset in 0..<24 {
-            if let entryDate = calendar.date(byAdding: .hour, value: hourOffset, to: now) {
+        var entries: [LifeCountdownEntry] = []
+        for minuteOffset in 0..<60 {
+            if let entryDate = calendar.date(byAdding: .minute, value: minuteOffset, to: startOfMinute) {
                 entries.append(
                     LifeCountdownEntry(
                         date: entryDate,
-                        snapshot: profile.snapshot(at: entryDate),
-                        quote: StoicQuotes.quoteOfTheDay(for: entryDate)
+                        snapshot: profile.snapshot(at: entryDate)
                     )
                 )
             }
         }
 
-        // Also ensure an exact midnight refresh for the day rollover
-        if let tomorrowStart = calendar.nextDate(
-            after: now,
-            matching: DateComponents(hour: 0, minute: 0, second: 5),
-            matchingPolicy: .nextTime
-        ) {
-            entries.append(
-                LifeCountdownEntry(
-                    date: tomorrowStart,
-                    snapshot: profile.snapshot(at: tomorrowStart),
-                    quote: StoicQuotes.quoteOfTheDay(for: tomorrowStart)
-                )
-            )
-        }
-
-        entries.sort { $0.date < $1.date }
         let timeline = Timeline(entries: entries, policy: .atEnd)
         completion(timeline)
     }
@@ -90,184 +73,150 @@ struct LifeCountdownWidgetView: View {
         case .systemLarge:
             systemLargeView
         default:
-            systemSmallView
+            systemMediumView
         }
     }
 
     private var accessoryCircularView: some View {
-        Gauge(value: entry.snapshot.progressLived) {
-            Image(systemName: "hourglass")
-        } currentValueLabel: {
-            Text("\(entry.snapshot.totalDaysLeft)")
-                .font(.system(size: 12, weight: .bold, design: .rounded))
+        VStack(spacing: 1) {
+            TombstoneShape()
+                .fill(.primary)
+                .frame(width: 11, height: 13)
+
+            Text("\(entry.snapshot.yearsLeft)")
+                .font(.system(size: 16, weight: .semibold))
                 .monospacedDigit()
-                .minimumScaleFactor(0.6)
+                .minimumScaleFactor(0.7)
+
+            Text("YRS")
+                .font(.system(size: 8, weight: .medium))
+                .foregroundStyle(.secondary)
         }
-        .gaugeStyle(.accessoryCircular)
         .containerBackground(.clear, for: .widget)
     }
 
     private var accessoryRectangularView: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 4) {
-                Image(systemName: "hourglass")
-                    .font(.caption2)
-                Text("DAYS LEFT")
-                    .font(.system(size: 10, weight: .semibold))
-                    .tracking(1)
+        VStack(spacing: 4) {
+            DeadlineWordmark(size: 11)
+
+            HStack(spacing: 6) {
+                lockUnit(value: "\(entry.snapshot.yearsLeft)", label: "YRS")
+                lockUnit(value: "\(entry.snapshot.daysInYearLeft)", label: "DAY")
+                lockUnit(value: String(format: "%02d", entry.snapshot.hoursLeft), label: "HRS")
+                lockUnit(value: String(format: "%02d", entry.snapshot.minutesLeft), label: "MIN")
             }
-            .foregroundStyle(.secondary)
-
-            Text(entry.snapshot.totalDaysLeft.formatted())
-                .font(.system(size: 22, weight: .bold, design: .rounded))
-                .monospacedDigit()
-
-            ProgressView(value: entry.snapshot.progressLived)
-                .tint(.primary)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .containerBackground(.clear, for: .widget)
     }
 
+    private func lockUnit(value: String, label: String) -> some View {
+        VStack(spacing: 1) {
+            Text(value)
+                .font(.system(size: 15, weight: .semibold))
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Text(label)
+                .font(.system(size: 8, weight: .medium))
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
     private var accessoryInlineView: some View {
-        Label("\(entry.snapshot.totalDaysLeft.formatted()) days left", systemImage: "hourglass")
+        Text("\(entry.snapshot.yearsLeft)Y \(entry.snapshot.daysInYearLeft)D \(String(format: "%02d", entry.snapshot.hoursLeft))H left")
+            .monospacedDigit()
             .containerBackground(.clear, for: .widget)
     }
 
     private var systemSmallView: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Image(systemName: "hourglass")
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.accent)
-                Spacer()
-                Text(entry.snapshot.percentLivedFormatted)
-                    .font(.caption2.monospacedDigit())
-                    .foregroundStyle(AppTheme.secondaryText)
+        VStack(spacing: 10) {
+            DeadlineWordmark(size: 13)
+
+            VStack(spacing: 2) {
+                smallRow(value: String(format: "%02d", entry.snapshot.yearsLeft), unit: "YRS")
+                smallRow(value: String(format: "%02d", entry.snapshot.daysInYearLeft), unit: "DAY")
+                smallRow(value: String(format: "%02d", entry.snapshot.hoursLeft), unit: "HRS")
+                smallRow(value: String(format: "%02d", entry.snapshot.minutesLeft), unit: "MIN")
             }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .containerBackground(AppTheme.background, for: .widget)
+    }
 
-            Spacer()
-
-            Text(entry.snapshot.totalDaysLeft.formatted())
-                .font(.system(size: 36, weight: .bold, design: .rounded))
+    private func smallRow(value: String, unit: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 5) {
+            Text(value)
+                .font(.system(size: 20, weight: .semibold))
                 .monospacedDigit()
                 .foregroundStyle(AppTheme.primaryText)
-                .minimumScaleFactor(0.6)
-                .lineLimit(1)
-
-            Text("DAYS LEFT")
-                .font(.system(size: 10, weight: .semibold))
-                .tracking(2)
+            Text(unit)
+                .font(.system(size: 10, weight: .medium))
                 .foregroundStyle(AppTheme.secondaryText)
-
-            ProgressView(value: entry.snapshot.progressLived)
-                .tint(AppTheme.accent)
         }
-        .padding(4)
-        .containerBackground(AppTheme.background, for: .widget)
     }
 
     private var systemMediumView: some View {
-        HStack(spacing: 16) {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 6) {
-                    Image(systemName: "hourglass")
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.accent)
-                    Text("MEMENTO MORI")
-                        .font(.system(size: 10, weight: .semibold))
-                        .tracking(1.8)
-                        .foregroundStyle(AppTheme.secondaryText)
-                }
+        VStack(spacing: 14) {
+            DeadlineWordmark(size: 18)
 
-                Spacer()
-
-                Text(entry.snapshot.totalDaysLeft.formatted())
-                    .font(.system(size: 38, weight: .bold, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundStyle(AppTheme.primaryText)
-                    .minimumScaleFactor(0.6)
-                    .lineLimit(1)
-
-                Text("\(entry.snapshot.yearsLeft)y \(entry.snapshot.daysInYearLeft)d remaining")
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(AppTheme.secondaryText)
-            }
-
-            Divider().overlay(AppTheme.subtleBorder)
-
-            VStack(alignment: .leading, spacing: 8) {
-                Text("\"\(entry.quote.text)\"")
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.primaryText.opacity(0.9))
-                    .lineLimit(4)
-
-                Spacer()
-
-                Text("— \(entry.quote.author)")
-                    .font(.caption2)
-                    .foregroundStyle(AppTheme.secondaryText)
+            HStack(spacing: 14) {
+                mediumColumn(value: String(format: "%02d", entry.snapshot.yearsLeft), label: "YRS")
+                mediumColumn(value: String(format: "%02d", entry.snapshot.daysInYearLeft), label: "DAY")
+                mediumColumn(value: String(format: "%02d", entry.snapshot.hoursLeft), label: "HRS")
+                mediumColumn(value: String(format: "%02d", entry.snapshot.minutesLeft), label: "MIN")
             }
         }
-        .padding(4)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(.horizontal, 6)
         .containerBackground(AppTheme.background, for: .widget)
     }
 
-    private var systemLargeView: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack {
-                Label("DEATHDATE", systemImage: "hourglass")
-                    .font(.caption.weight(.semibold))
-                    .tracking(2)
-                    .foregroundStyle(AppTheme.accent)
-                Spacer()
-                Text(entry.snapshot.percentLivedFormatted + " lived")
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(AppTheme.secondaryText)
-            }
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text(entry.snapshot.totalDaysLeft.formatted())
-                    .font(.system(size: 52, weight: .bold, design: .rounded))
-                    .monospacedDigit()
-                    .foregroundStyle(AppTheme.primaryText)
-                    .minimumScaleFactor(0.6)
-                    .lineLimit(1)
-
-                Text("DAYS REMAINING · \(entry.snapshot.yearsLeft) YEARS, \(entry.snapshot.daysInYearLeft) DAYS")
-                    .font(.caption2.weight(.semibold))
-                    .tracking(1.2)
-                    .foregroundStyle(AppTheme.secondaryText)
-            }
-
-            ProgressView(value: entry.snapshot.progressLived)
-                .tint(AppTheme.accent)
-
-            HStack {
-                Text("\(entry.snapshot.weeksLived.formatted()) wks lived")
-                Spacer()
-                Text("\(entry.snapshot.weeksRemaining.formatted()) wks left")
-            }
-            .font(.caption2.monospacedDigit())
-            .foregroundStyle(AppTheme.secondaryText)
-
-            Divider().overlay(AppTheme.subtleBorder)
-
-            VStack(alignment: .leading, spacing: 6) {
-                Text("\"\(entry.quote.text)\"")
-                    .font(.callout.italic())
-                    .foregroundStyle(AppTheme.primaryText)
-                    .lineLimit(4)
-
-                Text("— \(entry.quote.author)")
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.secondaryText)
-            }
-
-            Spacer(minLength: 0)
+    private func mediumColumn(value: String, label: String) -> some View {
+        VStack(spacing: 4) {
+            Text(value)
+                .font(.system(size: 32, weight: .semibold))
+                .monospacedDigit()
+                .foregroundStyle(AppTheme.primaryText)
+                .lineLimit(1)
+                .minimumScaleFactor(0.65)
+            Text(label)
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(AppTheme.secondaryText)
         }
-        .padding(6)
+        .frame(maxWidth: .infinity)
+    }
+
+    private var systemLargeView: some View {
+        VStack(spacing: 16) {
+            DeadlineWordmark(size: 19)
+
+            Text("Time Left to Live")
+                .font(.system(size: 15, weight: .regular))
+                .foregroundStyle(AppTheme.secondaryText)
+
+            VStack(spacing: 6) {
+                largeRow(value: String(format: "%02d", entry.snapshot.yearsLeft), unit: "YRS")
+                largeRow(value: String(format: "%02d", entry.snapshot.daysInYearLeft), unit: "DAY")
+                largeRow(value: String(format: "%02d", entry.snapshot.hoursLeft), unit: "HRS")
+                largeRow(value: String(format: "%02d", entry.snapshot.minutesLeft), unit: "MIN")
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .containerBackground(AppTheme.background, for: .widget)
+    }
+
+    private func largeRow(value: String, unit: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(value)
+                .font(.system(size: 40, weight: .semibold))
+                .monospacedDigit()
+                .foregroundStyle(AppTheme.primaryText)
+            Text(unit)
+                .font(.system(size: 18, weight: .medium))
+                .foregroundStyle(AppTheme.secondaryText)
+        }
     }
 }
 
@@ -278,8 +227,8 @@ struct LifeCountdownWidget: Widget {
         StaticConfiguration(kind: kind, provider: LifeCountdownProvider()) { entry in
             LifeCountdownWidgetView(entry: entry)
         }
-        .configurationDisplayName("Life Countdown")
-        .description("See your estimated days remaining on your Lock Screen, Home Screen, or StandBy Mode.")
+        .configurationDisplayName("Deadline Countdown")
+        .description("Live countdown of your remaining years, days, hours, and minutes.")
         .supportedFamilies([
             .systemSmall,
             .systemMedium,

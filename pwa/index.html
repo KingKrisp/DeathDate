@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>DeathDate</title>
+
+  <!-- iOS Standalone PWA Configuration -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="DeathDate" />
+  <meta name="theme-color" content="#171717" />
+  <meta name="format-detection" content="telephone=no" />
+
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <div id="app-frame">
+
+    <!-- ==================== ONBOARDING / GUIDED QUESTIONS ==================== -->
+    <section id="onboarding-screen" class="screen hidden" aria-label="Setup">
+      <div id="onboarding-progress-bar" class="onboarding-top-bar hidden">
+        <button id="onboarding-back-btn" class="icon-plain-btn" type="button" aria-label="Back">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </button>
+        <div class="progress-track">
+          <div id="onboarding-progress-fill" class="progress-fill"></div>
+        </div>
+      </div>
+
+      <div id="onboarding-body" class="onboarding-body"></div>
+
+      <div class="onboarding-footer">
+        <button id="onboarding-continue-btn" class="primary-pill-btn" type="button">Continue</button>
+      </div>
+    </section>
+
+    <!-- ==================== MAIN APP SHELL ==================== -->
+    <section id="main-app" class="screen hidden">
+      <!-- Top Bar -->
+      <header class="top-bar">
+        <button id="menu-open-btn" class="hamburger-btn" type="button" aria-label="Menu">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="4" y1="7" x2="20" y2="7"></line>
+            <line x1="4" y1="12" x2="20" y2="12"></line>
+            <line x1="4" y1="17" x2="20" y2="17"></line>
+          </svg>
+        </button>
+        <div class="wordmark wordmark-header">
+          <svg class="tombstone-svg" viewBox="0 0 82 94" fill="currentColor" aria-hidden="true">
+            <path d="M9 79 L9 41 A32 32 0 0 1 73 41 L73 79 L76 79 Q79 79 79 82 L82 91 Q82 94 79 94 L3 94 Q0 94 0 91 L3 82 Q3 79 6 79 Z"></path>
+          </svg>
+          <span>DEADLINE</span>
+        </div>
+      </header>
+
+      <!-- Tab Content Container (Zero Scrolling) -->
+      <main class="tab-content-area">
+
+        <!-- TAB 1: COUNTDOWN -->
+        <section id="tab-countdown" class="tab-panel active" aria-label="Countdown">
+          <div class="countdown-center">
+            <p class="countdown-subtitle">Time Left to Live</p>
+            <div class="countdown-stack">
+              <div class="countdown-row"><span id="cd-yrs" class="cd-num">00</span><span class="cd-unit">YRS</span></div>
+              <div class="countdown-row"><span id="cd-day" class="cd-num">00</span><span class="cd-unit">DAY</span></div>
+              <div class="countdown-row"><span id="cd-hrs" class="cd-num">00</span><span class="cd-unit">HRS</span></div>
+              <div class="countdown-row"><span id="cd-min" class="cd-num">00</span><span class="cd-unit">MIN</span></div>
+              <div class="countdown-row"><span id="cd-sec" class="cd-num">00</span><span class="cd-unit">SEC</span></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: LIFE IN WEEKS -->
+        <section id="tab-lifeWeeks" class="tab-panel" aria-label="Life in Weeks">
+          <div class="page-header-block">
+            <h1 class="page-title">Your life in weeks</h1>
+            <p class="page-subtitle">Each square is one week of your estimated life.</p>
+            <div class="legend-row">
+              <span class="legend-item"><span class="legend-swatch lived"></span>Lived</span>
+              <span class="legend-item"><span class="legend-swatch remaining"></span>Remaining</span>
+            </div>
+            <p id="weeks-summary-text" class="weeks-summary"></p>
+          </div>
+          <div id="life-grid-container" class="life-grid-container">
+            <canvas id="life-grid-canvas"></canvas>
+          </div>
+        </section>
+
+        <!-- TAB 3: WIDGETS -->
+        <section id="tab-widgets" class="tab-panel" aria-label="Widgets">
+          <div class="page-header-block compact">
+            <h1 class="page-title">Widgets</h1>
+            <p class="page-subtitle">Live countdown, life in weeks, and year in days previews.</p>
+          </div>
+
+          <div class="widgets-layout">
+            <!-- Primary Countdown Widget Preview -->
+            <div class="widget-card widget-countdown-card">
+              <div class="wordmark wordmark-widget">
+                <svg class="tombstone-svg" viewBox="0 0 82 94" fill="currentColor" aria-hidden="true">
+                  <path d="M9 79 L9 41 A32 32 0 0 1 73 41 L73 79 L76 79 Q79 79 79 82 L82 91 Q82 94 79 94 L3 94 Q0 94 0 91 L3 82 Q3 79 6 79 Z"></path>
+                </svg>
+                <span>DEADLINE</span>
+              </div>
+              <div class="widget-countdown-grid">
+                <div class="widget-col"><span id="w-yrs" class="w-num">00</span><span class="w-lbl">YRS</span></div>
+                <div class="widget-col"><span id="w-day" class="w-num">00</span><span class="w-lbl">DAY</span></div>
+                <div class="widget-col"><span id="w-hrs" class="w-num">00</span><span class="w-lbl">HRS</span></div>
+                <div class="widget-col"><span id="w-min" class="w-num">00</span><span class="w-lbl">MIN</span></div>
+              </div>
+            </div>
+
+            <!-- Side-by-side Mini Widget Previews -->
+            <div class="mini-widgets-row">
+              <div class="widget-card mini-widget-card">
+                <span class="mini-widget-title">Life in Weeks</span>
+                <div class="mini-canvas-wrap">
+                  <canvas id="widget-life-canvas"></canvas>
+                </div>
+                <span id="widget-life-footer" class="mini-widget-footer"></span>
+              </div>
+
+              <div class="widget-card mini-widget-card">
+                <span class="mini-widget-title">Year in Days</span>
+                <div class="mini-canvas-wrap">
+                  <canvas id="widget-year-canvas"></canvas>
+                </div>
+                <span id="widget-year-footer" class="mini-widget-footer"></span>
+              </div>
+            </div>
+
+            <!-- Add to Home Screen Guide -->
+            <div class="widget-card howto-card">
+              <span class="howto-title">Add to iPhone Home Screen</span>
+              <div class="howto-step"><span class="howto-num">1.</span><span>Tap the Share button in Safari.</span></div>
+              <div class="howto-step"><span class="howto-num">2.</span><span>Select <strong>Add to Home Screen</strong>.</span></div>
+              <div class="howto-step"><span class="howto-num">3.</span><span>Launch DeathDate full-screen anytime, even offline.</span></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: RECALCULATE -->
+        <section id="tab-recalculate" class="tab-panel" aria-label="Recalculate">
+          <div class="page-header-block">
+            <h1 class="page-title">Recalculate your prediction</h1>
+            <p class="page-subtitle">Update your answers to get a more accurate estimate based on your lifestyle, health, and country.</p>
+          </div>
+
+          <div class="recalculate-cards">
+            <button id="btn-guided-questions" class="option-action-card" type="button">
+              <div class="option-card-icon">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="4" width="18" height="16" rx="3"></rect>
+                  <line x1="8" y1="9" x2="16" y2="9"></line>
+                  <line x1="8" y1="12" x2="16" y2="12"></line>
+                  <line x1="8" y1="15" x2="13" y2="15"></line>
+                </svg>
+              </div>
+              <div class="option-card-text">
+                <span class="option-card-title">Guided questions</span>
+                <span class="option-card-sub">Answer a few questions about your lifestyle, health, and country.</span>
+              </div>
+              <svg class="chevron-right" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </button>
+
+            <button id="btn-manual-age" class="option-action-card" type="button">
+              <div class="option-card-icon">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="4" y1="6" x2="20" y2="6"></line>
+                  <circle cx="9" cy="6" r="2" fill="#222"></circle>
+                  <line x1="4" y1="12" x2="20" y2="12"></line>
+                  <circle cx="15" cy="12" r="2" fill="#222"></circle>
+                  <line x1="4" y1="18" x2="20" y2="18"></line>
+                  <circle cx="11" cy="18" r="2" fill="#222"></circle>
+                </svg>
+              </div>
+              <div class="option-card-text">
+                <span class="option-card-title">Set manual age</span>
+                <span class="option-card-sub">Already know the age you want to use? Set it directly.</span>
+              </div>
+              <svg class="chevron-right" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </button>
+          </div>
+        </section>
+
+      </main>
+
+      <!-- Floating Pill Tab Bar -->
+      <nav class="floating-tab-bar" aria-label="Main navigation">
+        <button class="tab-btn active" data-tab="countdown" type="button">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 2h12"></path>
+            <path d="M6 22h12"></path>
+            <path d="M7 2v4.5a5 5 0 0 0 2.2 4.1L12 12l2.8-1.4A5 5 0 0 0 17 6.5V2"></path>
+            <path d="M7 22v-4.5a5 5 0 0 1 2.2-4.1L12 12l2.8 1.4a5 5 0 0 1 2.2 4.1V22"></path>
+          </svg>
+          <span>Countdown</span>
+        </button>
+
+        <button class="tab-btn" data-tab="lifeWeeks" type="button">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+            <rect x="3" y="3" width="4.5" height="4.5" rx="1"></rect>
+            <rect x="9.75" y="3" width="4.5" height="4.5" rx="1"></rect>
+            <rect x="16.5" y="3" width="4.5" height="4.5" rx="1"></rect>
+            <rect x="3" y="9.75" width="4.5" height="4.5" rx="1"></rect>
+            <rect x="9.75" y="9.75" width="4.5" height="4.5" rx="1"></rect>
+            <rect x="16.5" y="9.75" width="4.5" height="4.5" rx="1"></rect>
+            <rect x="3" y="16.5" width="4.5" height="4.5" rx="1"></rect>
+            <rect x="9.75" y="16.5" width="4.5" height="4.5" rx="1"></rect>
+            <rect x="16.5" y="16.5" width="4.5" height="4.5" rx="1"></rect>
+          </svg>
+          <span>Life in Weeks</span>
+        </button>
+
+        <button class="tab-btn" data-tab="widgets" type="button">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+            <rect x="3.5" y="3.5" width="7" height="7" rx="1.5"></rect>
+            <rect x="13.5" y="3.5" width="7" height="7" rx="1.5"></rect>
+            <rect x="3.5" y="13.5" width="7" height="7" rx="1.5"></rect>
+            <rect x="13.5" y="13.5" width="7" height="7" rx="1.5"></rect>
+          </svg>
+          <span>Widgets</span>
+        </button>
+
+        <button class="tab-btn" data-tab="recalculate" type="button">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+            <path d="M3 3v5h5"></path>
+            <path d="M12 7v5l3 2"></path>
+          </svg>
+          <span>Recalculate</span>
+        </button>
+      </nav>
+    </section>
+
+    <!-- ==================== MANUAL AGE FULL-SCREEN MODAL ==================== -->
+    <section id="manual-age-modal" class="screen modal-screen hidden" aria-label="Set manual age">
+      <div class="onboarding-top-bar">
+        <button id="manual-age-back-btn" class="icon-plain-btn" type="button" aria-label="Back">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </button>
+      </div>
+
+      <div class="manual-age-body">
+        <h1 class="question-title">Set manual age</h1>
+        <p class="question-subtitle">Choose the exact lifespan age you want your countdown to use.</p>
+
+        <div class="manual-wheel-wrap">
+          <div id="manual-age-wheel" class="wheel-column single-wheel"></div>
+          <div class="wheel-highlight"></div>
+        </div>
+
+        <div class="surface-card birth-inline-card">
+          <label for="manual-birth-input" class="birth-inline-label">Birth date</label>
+          <input id="manual-birth-input" class="dark-date-input" type="date" />
+        </div>
+      </div>
+
+      <div class="onboarding-footer">
+        <button id="manual-age-save-btn" class="primary-pill-btn" type="button">Save</button>
+      </div>
+    </section>
+
+    <!-- ==================== HAMBURGER MENU SHEET ==================== -->
+    <div id="menu-backdrop" class="sheet-backdrop hidden">
+      <section id="menu-sheet" class="menu-sheet" aria-label="Menu">
+        <header class="menu-sheet-header">
+          <div class="wordmark wordmark-menu">
+            <svg class="tombstone-svg" viewBox="0 0 82 94" fill="currentColor" aria-hidden="true">
+              <path d="M9 79 L9 41 A32 32 0 0 1 73 41 L73 79 L76 79 Q79 79 79 82 L82 91 Q82 94 79 94 L3 94 Q0 94 0 91 L3 82 Q3 79 6 79 Z"></path>
+            </svg>
+            <span>DEADLINE</span>
+          </div>
+          <button id="menu-done-btn" class="text-done-btn" type="button">Done</button>
+        </header>
+
+        <div class="menu-sheet-content">
+          <!-- StandBy / Desk Clock -->
+          <button id="open-desk-clock-btn" class="option-action-card" type="button">
+            <div class="option-card-icon">
+              <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9"></circle>
+                <polyline points="12 7 12 12 15.5 14"></polyline>
+              </svg>
+            </div>
+            <div class="option-card-text">
+              <span class="option-card-title">StandBy / Desk Clock</span>
+              <span class="option-card-sub">Full-screen live countdown for your desk or bedside.</span>
+            </div>
+            <svg class="chevron-right" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6"></polyline>
+            </svg>
+          </button>
+
+          <!-- Memento Mori Alerts -->
+          <div class="surface-card menu-section-card">
+            <div class="toggle-row">
+              <div>
+                <div class="option-card-title">Memento Mori Alerts</div>
+                <div class="option-card-sub">Gentle daily reminders to live intentionally.</div>
+              </div>
+              <label class="ios-switch">
+                <input id="notif-toggle" type="checkbox" />
+                <span class="ios-slider"></span>
+              </label>
+            </div>
+
+            <div id="notif-details" class="notif-details hidden">
+              <div class="card-divider"></div>
+              <div class="setting-row">
+                <span>First reminder</span>
+                <input id="notif-time" class="dark-time-input" type="time" value="09:00" />
+              </div>
+              <div class="setting-row">
+                <span>Frequency</span>
+                <select id="notif-freq" class="dark-select">
+                  <option value="1">1x / day</option>
+                  <option value="2">2x / day</option>
+                  <option value="3">3x / day</option>
+                </select>
+              </div>
+              <button id="notif-test-btn" class="secondary-btn" type="button">Send test alert</button>
+            </div>
+          </div>
+
+          <!-- Philosophy Reflection -->
+          <div class="surface-card menu-section-card">
+            <div class="quote-header">
+              <span class="section-eyebrow">PHILOSOPHY</span>
+              <button id="quote-next-btn" class="icon-subtle-btn" type="button" aria-label="Next quote">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="23 4 23 10 17 10"></polyline>
+                  <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+                </svg>
+              </button>
+            </div>
+            <p id="menu-quote-text" class="quote-text"></p>
+            <p id="menu-quote-author" class="quote-author"></p>
+          </div>
+
+          <!-- Prediction Summary & Disclaimer -->
+          <div class="surface-card menu-section-card">
+            <div class="summary-kv-row">
+              <span class="kv-label">Estimated lifespan</span>
+              <span id="menu-lifespan-val" class="kv-val"></span>
+            </div>
+            <div class="summary-kv-row">
+              <span class="kv-label">Estimated date</span>
+              <span id="menu-date-val" class="kv-val"></span>
+            </div>
+            <div class="card-divider"></div>
+            <p class="disclaimer-text">
+              DeathDate is intended for self-improvement, mindfulness, and motivation. Predictions are estimates and not medical advice. All data stays privately on your device.
+            </p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ==================== DESK CLOCK / STANDBY OVERLAY ==================== -->
+    <section id="desk-clock-overlay" class="desk-clock-overlay hidden" aria-label="Desk Clock">
+      <div class="desk-clock-inner">
+        <div class="wordmark wordmark-desk">
+          <svg class="tombstone-svg" viewBox="0 0 82 94" fill="currentColor" aria-hidden="true">
+            <path d="M9 79 L9 41 A32 32 0 0 1 73 41 L73 79 L76 79 Q79 79 79 82 L82 91 Q82 94 79 94 L3 94 Q0 94 0 91 L3 82 Q3 79 6 79 Z"></path>
+          </svg>
+          <span>DEADLINE</span>
+        </div>
+        <div class="desk-clock-grid">
+          <div class="desk-unit"><span id="dk-yrs" class="dk-num">00</span><span class="dk-lbl">YRS</span></div>
+          <div class="desk-unit"><span id="dk-day" class="dk-num">00</span><span class="dk-lbl">DAY</span></div>
+          <div class="desk-unit"><span id="dk-hrs" class="dk-num">00</span><span class="dk-lbl">HRS</span></div>
+          <div class="desk-unit"><span id="dk-min" class="dk-num">00</span><span class="dk-lbl">MIN</span></div>
+          <div class="desk-unit"><span id="dk-sec" class="dk-num">00</span><span class="dk-lbl">SEC</span></div>
+        </div>
+        <p class="desk-exit-hint">Tap anywhere to exit</p>
+      </div>
+    </section>
+
+  </div>
+</body>
+</html>

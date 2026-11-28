@@ -6,5 +6,6 @@ struct DeathDateWidgetsBundle: WidgetBundle {
     var body: some Widget {
         LifeCountdownWidget()
         LifeProgressWidget()
+        YearInDaysWidget()
     }
 }
